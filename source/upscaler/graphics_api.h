@@ -1236,7 +1236,10 @@ namespace FusionFixGraphicsApi
         inline int32_t __stdcall VkCreateInstance(const VkInstanceInfo* info, const void* allocator, void* instance)
         {
             auto& s = Get();
-            if (!info)
+            // An instance made while the plugin decides (SetVulkanHdr's callback asks DXGI, which on Wine is DXVK too and
+            // makes its own instance through here) goes out unchanged
+            static thread_local bool deciding = false;
+            if (!info || deciding)
                 return VkCreateInstanceHook().stdcall<int32_t>(info, allocator, instance);
             auto copy = *info;
             std::vector<const char*> names;
@@ -1248,8 +1251,15 @@ namespace FusionFixGraphicsApi
             }
             VkAppInfo app{};
             bool renamed = false;
+            bool wanted = false;
             if (info->pApplicationInfo && info->pApplicationInfo->pEngineName && strcmp(info->pApplicationInfo->pEngineName, "DXVK") == 0 &&
-                s.vulkanHdr && s.vulkanHdr())
+                s.vulkanHdr)
+            {
+                deciding = true;
+                wanted = s.vulkanHdr();
+                deciding = false;
+            }
+            if (wanted)
             {
                 app = *info->pApplicationInfo;
                 app.pEngineName = VulkanHdrEngineName;
