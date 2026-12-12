@@ -1907,6 +1907,9 @@ namespace FusionFixGraphicsApi
 
             if (s.status.systemDxvk)
             {
+                // Before the probe below makes DXVK's first instance: its vkCreateInstance (Wine's vulkan-1.dll) has to be
+                // hooked for HDR output, as on the vulkan.dll path
+                detail::HookVulkanLoader();
                 // Its objects are DXVK's (constant vtables): CreateDevice hooked there for the guard
                 if (auto d3d = s.systemCreate9 ? s.systemCreate9(D3D_SDK_VERSION) : nullptr)
                 {
