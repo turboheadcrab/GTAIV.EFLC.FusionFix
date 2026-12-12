@@ -290,7 +290,10 @@ public:
             return true;
         IDirect3DSwapChain9* swapChain = nullptr;
         if (FAILED(device->GetSwapChain(0, &swapChain)) || !swapChain)
+        {
+            FusionFixGraphicsApi::detail::Log("HDR debug: IsSupported: no swap chain", 0);
             return false;
+        }
 
         bool supported = false;
         ID3D9VkExtSwapchain* ext = nullptr;
@@ -298,6 +301,7 @@ public:
         {
             supported = ext->CheckColorSpaceSupport(VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT);
             ext->Release();
+            FusionFixGraphicsApi::detail::Log("HDR debug: IsSupported: CheckColorSpaceSupport(scRGB) = %d", supported);
         }
         swapChain->Release();
         return supported;
@@ -321,11 +325,14 @@ public:
     }
 
     // DirectX 12: OnGameProcess and ApplyDriverOutput, in the next frame
-    static void OnOutputChanged(int32_t)
+    static void OnOutputChanged(int32_t value)
     {
         nAppliedState = -1;
+        bool requested = false;
         if (bFormatsUnlocked && bBackBufferFloat != IsEnabled())
-            RequestReset();
+            requested = RequestReset();
+        FusionFixGraphicsApi::detail::Log("HDR debug: OnOutputChanged(%d): IsEnabled %d, float %d, unlocked %d, reset requested %d", value, IsEnabled(),
+            bBackBufferFloat, bFormatsUnlocked, requested);
     }
 
     static float GetPaperWhite()
@@ -413,6 +420,8 @@ public:
 
         // Render targets recreated after the reset follow the new format
         bBackBufferFloat = pp->BackBufferFormat == D3DFMT_A16B16G16R16F;
+        FusionFixGraphicsApi::detail::Log("HDR debug: ApplyBackBufferFormat: IsEnabled %d, unlocked %d, format %d", IsEnabled(), bFormatsUnlocked,
+            int(pp->BackBufferFormat));
     }
 
     static inline HRESULT(__stdcall* RealCreateDevice)(IDirect3D9*, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS*, IDirect3DDevice9**) = nullptr;
