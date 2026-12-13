@@ -415,9 +415,24 @@ public:
         bBackBufferFloat = pp->BackBufferFormat == D3DFMT_A16B16G16R16F;
     }
 
+    // The vtable hook below sees every device made on DXVK's IDirect3D9, also other modules' probe devices (e.g. the
+    // Steam overlay's on a window of its own, with present parameters on its stack). Only the game's device on the
+    // game's window is changed and kept: resets change the present parameters remembered here.
+    static bool IsGameDevice(HWND focusWindow, const D3DPRESENT_PARAMETERS* pp)
+    {
+        if (!pp)
+            return false;
+        if (!gWnd)
+            return true;
+        return focusWindow == gWnd || pp->hDeviceWindow == gWnd;
+    }
+
     static inline HRESULT(__stdcall* RealCreateDevice)(IDirect3D9*, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS*, IDirect3DDevice9**) = nullptr;
     static HRESULT __stdcall CreateDevice(IDirect3D9* d3d, UINT adapter, D3DDEVTYPE type, HWND window, DWORD flags, D3DPRESENT_PARAMETERS* pp, IDirect3DDevice9** device)
     {
+        if (!IsGameDevice(window, pp))
+            return RealCreateDevice(d3d, adapter, type, window, flags, pp, device);
+
         pPresentParams = pp;
         ApplyBackBufferFormat(pp);
 
