@@ -1252,19 +1252,12 @@ namespace FusionFixGraphicsApi
             VkAppInfo app{};
             bool renamed = false;
             bool wanted = false;
-            // Decided once, for the run's first DXVK instance: DXVK also makes instances during a device Reset (on
-            // Proton every one), where asking DXGI (AnyDisplayHdr, DXVK again on Wine) deadlocks the game
-            static int decided = -1;
             if (info->pApplicationInfo && info->pApplicationInfo->pEngineName && strcmp(info->pApplicationInfo->pEngineName, "DXVK") == 0 &&
                 s.vulkanHdr)
             {
-                if (decided < 0)
-                {
-                    deciding = true;
-                    decided = s.vulkanHdr() ? 1 : 0;
-                    deciding = false;
-                }
-                wanted = decided == 1;
+                deciding = true;
+                wanted = s.vulkanHdr();
+                deciding = false;
             }
             if (wanted)
             {
