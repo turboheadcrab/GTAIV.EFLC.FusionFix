@@ -888,7 +888,13 @@ public:
             // offers only Off. The driver's window decision is asked at every device creation and Reset.
             // Vulkan: the driver presents DXVK's swap chains in HDR only when its instance is made for it, when the game
             // creates its Direct3D object: with HDR on, or a display in HDR mode (turning HDR on later then works too)
-            FusionFixGraphicsApi::SetVulkanHdr([] { return IsEnabled() || FusionFixGraphicsApi::AnyDisplayHdr(); });
+            // The displays are asked once, at the first instance: DXVK makes one at every Reset too (on Proton), and
+            // asking DXGI there (DXVK again on Wine) deadlocks the game
+            FusionFixGraphicsApi::SetVulkanHdr([]
+            {
+                static const bool anyDisplayHdr = FusionFixGraphicsApi::AnyDisplayHdr();
+                return IsEnabled() || anyDisplayHdr;
+            });
             Driver = FusionFixGraphicsApi::Running() == FusionFixGraphicsApi::Api::D3D9On12 ? FusionFixGraphicsApi::HdrOutput() : FusionFixGraphicsApi::HdrOutputFunctions{};
             if (OnDriver())
             {
