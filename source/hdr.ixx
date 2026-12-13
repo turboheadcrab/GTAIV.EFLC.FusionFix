@@ -301,7 +301,8 @@ public:
         {
             supported = ext->CheckColorSpaceSupport(VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT);
             ext->Release();
-            FusionFixGraphicsApi::detail::Log("HDR debug: IsSupported: CheckColorSpaceSupport(scRGB) = %d", supported);
+            if (!supported)
+                FusionFixGraphicsApi::detail::Log("HDR debug: IsSupported: CheckColorSpaceSupport(scRGB) = 0");
         }
         swapChain->Release();
         return supported;
@@ -440,7 +441,11 @@ public:
     static HRESULT __stdcall CreateDevice(IDirect3D9* d3d, UINT adapter, D3DDEVTYPE type, HWND window, DWORD flags, D3DPRESENT_PARAMETERS* pp, IDirect3DDevice9** device)
     {
         if (!IsGameDevice(window, pp))
+        {
+            FusionFixGraphicsApi::detail::Log("HDR debug: CreateDevice of another module passed through (window %p, device window %p, game %p)",
+                window, pp ? pp->hDeviceWindow : nullptr, gWnd);
             return RealCreateDevice(d3d, adapter, type, window, flags, pp, device);
+        }
 
         pPresentParams = pp;
         ApplyBackBufferFormat(pp);
